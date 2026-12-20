@@ -1,0 +1,243 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidImageUrl(url) {
+      return url is string
+        && url.size() <= 600
+        && (
+          url == ''
+          || url.matches('^https?://.+')
+          || url.matches('^/src/assets/.+')
+          || url.matches('^idb://[a-zA-Z0-9_\\-]+$')
+        );
+    }
+
+    function isValidWeatherMood(mood) {
+      return mood in ['Hujan', 'Panas', 'Cerah', 'Lautan Awan', 'Kabut', 'Momen Lucu', 'Sunrise', 'Sunset'];
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'safrizal.cahya@adm.dinus.ac.id'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprint: AdminRecord
+    function isValidAdminRecord(data, adminId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == adminId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role == 'owner'
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CatalogSettings
+    function isValidCatalogSettings(data) {
+      return data.keys().hasAll(['title', 'tagline', 'introNote', 'seeded', 'isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'tagline', 'introNote', 'seeded', 'isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.tagline is string && data.tagline.size() <= 240
+        && data.introNote is string && data.introNote.size() <= 1200
+        && data.seeded is bool
+        && data.isPublic is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Mountain
+    function isValidMountain(data, mountainId) {
+      return data.keys().hasAll([
+          'id', 'name', 'subtitle', 'elevation', 'region', 'orderIndex',
+          'isOrigin', 'isPublic', 'storySummary', 'funnyHighlight',
+          'weatherTags', 'coverImageUrl', 'accentHue', 'hikeDate',
+          'photoSlotCount', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'subtitle', 'elevation', 'region', 'orderIndex',
+          'isOrigin', 'isPublic', 'storySummary', 'funnyHighlight',
+          'weatherTags', 'coverImageUrl', 'accentHue', 'hikeDate',
+          'photoSlotCount', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == mountainId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.subtitle is string && data.subtitle.size() <= 140
+        && (data.elevation is int || data.elevation is float) && data.elevation >= 0 && data.elevation <= 9000
+        && data.region is string && data.region.size() <= 100
+        && (data.orderIndex is int || data.orderIndex is float) && data.orderIndex >= 0 && data.orderIndex <= 500
+        && data.isOrigin is bool
+        && data.isPublic is bool
+        && data.storySummary is string && data.storySummary.size() <= 1500
+        && data.funnyHighlight is string && data.funnyHighlight.size() <= 600
+        && data.weatherTags is list && data.weatherTags.size() <= 6
+        && (data.weatherTags.size() == 0 || (data.weatherTags[0] is string && data.weatherTags[0].size() <= 30))
+        && isValidImageUrl(data.coverImageUrl)
+        && data.accentHue is string && data.accentHue.size() <= 32
+        && data.hikeDate is string && data.hikeDate.size() <= 40
+        && (data.photoSlotCount is int || data.photoSlotCount is float) && data.photoSlotCount >= 0 && data.photoSlotCount <= 40
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: PhotoSlot
+    function isValidPhotoSlot(data, mountainId, slotId) {
+      return data.keys().hasAll([
+          'id', 'mountainId', 'slotOrder', 'title', 'caption',
+          'weatherMood', 'dateLabel', 'imageUrl', 'isPlaceholder',
+          'isPublic', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'mountainId', 'slotOrder', 'title', 'caption',
+          'weatherMood', 'dateLabel', 'imageUrl', 'isPlaceholder',
+          'isPublic', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == slotId && isValidId(data.id)
+        && data.mountainId is string && data.mountainId == mountainId && isValidId(data.mountainId)
+        && (data.slotOrder is int || data.slotOrder is float) && data.slotOrder >= 0 && data.slotOrder <= 100
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.caption is string && data.caption.size() <= 1200
+        && isValidWeatherMood(data.weatherMood)
+        && data.dateLabel is string && data.dateLabel.size() <= 40
+        && isValidImageUrl(data.imageUrl)
+        && data.isPlaceholder is bool
+        && data.isPublic is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // /admins/{adminId} — strictly private owner verification
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerified() && request.auth.uid == adminId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming(), adminId)
+        && request.auth.uid == adminId
+        && request.auth.token.email == 'safrizal.cahya@adm.dinus.ac.id'
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // /catalog_settings/{settingsId} — public non-PII header metadata, owner-only write
+    match /catalog_settings/{settingsId} {
+      allow get: if isValidId(settingsId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(settingsId)
+        && isValidCatalogSettings(incoming())
+        && isAdmin()
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(settingsId)
+        && isValidCatalogSettings(incoming())
+        && isAdmin()
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'tagline', 'introNote', 'seeded', 'isPublic', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // /mountains/{mountainId} — public catalog read, owner-only write
+    match /mountains/{mountainId} {
+      allow get: if isValidId(mountainId) && (resource == null || existing().isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isVerified()
+        && isValidId(mountainId)
+        && isValidMountain(incoming(), mountainId)
+        && isAdmin()
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(mountainId)
+        && isValidMountain(incoming(), mountainId)
+        && isAdmin()
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit mountain details / cover / story
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'subtitle', 'elevation', 'region', 'isOrigin',
+            'isPublic', 'storySummary', 'funnyHighlight', 'weatherTags',
+            'coverImageUrl', 'accentHue', 'hikeDate', 'photoSlotCount', 'updatedAt'
+          ])
+          // Action: Reorder mountain sequence
+          || incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'updatedAt'])
+          // Action: Update slot count only
+          || incoming().diff(existing()).affectedKeys().hasOnly(['photoSlotCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(mountainId) && isAdmin();
+
+      // /mountains/{mountainId}/slots/{slotId} — relational Master Gate
+      match /slots/{slotId} {
+        allow get: if isValidId(mountainId) && isValidId(slotId) && (resource == null || existing().isPublic == true || isAdmin());
+        allow list: if resource.data.isPublic == true || isAdmin();
+        allow create: if isVerified()
+          && isValidId(mountainId)
+          && isValidId(slotId)
+          && isValidPhotoSlot(incoming(), mountainId, slotId)
+          && isAdmin()
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/mountains/$(mountainId));
+        allow update: if isVerified()
+          && isValidId(mountainId)
+          && isValidId(slotId)
+          && isValidPhotoSlot(incoming(), mountainId, slotId)
+          && isAdmin()
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().mountainId == existing().mountainId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Upload/replace photo & edit funny story
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'caption', 'weatherMood', 'dateLabel',
+              'imageUrl', 'isPlaceholder', 'isPublic', 'slotOrder', 'updatedAt'
+            ])
+            // Action: Reorder slot only
+            || incoming().diff(existing()).affectedKeys().hasOnly(['slotOrder', 'updatedAt'])
+          );
+        allow delete: if isValidId(mountainId) && isValidId(slotId) && isAdmin();
+      }
+    }
+  }
+}

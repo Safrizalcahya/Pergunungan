@@ -1,0 +1,6 @@
+{
+  "name": "Jejak Puncak",
+  "description": "Katalog interaktif momen lucu pendakian 22 gunung di Indonesia dengan efek zoom-through mulai dari Gunung Bismo, lengkap dengan slot foto yang bisa diatur dan diunggah sendiri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

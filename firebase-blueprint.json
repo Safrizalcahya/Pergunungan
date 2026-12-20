@@ -1,0 +1,262 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Private admin marker document for catalog owner verification.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt"]
+    },
+    "CatalogSettings": {
+      "title": "CatalogSettings",
+      "description": "Global metadata for the public mountain moments monograph catalog (no PII).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "introNote": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "tagline", "introNote", "seeded", "isPublic", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Mountain": {
+      "title": "Mountain",
+      "description": "A mountain chapter in the nested zoom-through hiking catalog.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "isOrigin": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "storySummary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "funnyHighlight": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "weatherTags": {
+          "type": "array",
+          "description": "Up to 6 short weather/mood labels."
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "accentHue": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "hikeDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "photoSlotCount": {
+          "type": "number"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "subtitle",
+        "elevation",
+        "region",
+        "orderIndex",
+        "isOrigin",
+        "isPublic",
+        "storySummary",
+        "funnyHighlight",
+        "weatherTags",
+        "coverImageUrl",
+        "accentHue",
+        "hikeDate",
+        "photoSlotCount",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PhotoSlot": {
+      "title": "PhotoSlot",
+      "description": "An individual editable photo template frame and funny moment inside a mountain chapter.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mountainId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slotOrder": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "weatherMood": {
+          "type": "string",
+          "enum": ["Hujan", "Panas", "Cerah", "Lautan Awan", "Kabut", "Momen Lucu", "Sunrise", "Sunset"]
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "isPlaceholder": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "mountainId",
+        "slotOrder",
+        "title",
+        "caption",
+        "weatherMood",
+        "dateLabel",
+        "imageUrl",
+        "isPlaceholder",
+        "isPublic",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Private admin marker records for verified owner authorization."
+    },
+    "/catalog_settings/{settingsId}": {
+      "schema": { "$ref": "#/entities/CatalogSettings" },
+      "description": "Global catalog title, tagline, intro story, and seeded flag."
+    },
+    "/mountains/{mountainId}": {
+      "schema": { "$ref": "#/entities/Mountain" },
+      "description": "Ordered mountain chapters starting with Gunung Bismo."
+    },
+    "/mountains/{mountainId}/slots/{slotId}": {
+      "schema": { "$ref": "#/entities/PhotoSlot" },
+      "description": "Photo template slots and funny moment stories inside each mountain chapter."
+    }
+  }
+}
